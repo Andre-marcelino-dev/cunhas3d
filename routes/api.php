@@ -27,6 +27,7 @@ Route::prefix('v1')->group(function () {
 
     // Notificações no app (com ou sem login)
     Route::get('notificacoes/chave', [NotificacaoController::class, 'chave']);
+    Route::get('notificacoes/lista', [NotificacaoController::class, 'lista'])->middleware('throttle:60,1');
     Route::middleware('throttle:20,1')->group(function () {
         Route::post('notificacoes', [NotificacaoController::class, 'inscrever']);
         Route::delete('notificacoes', [NotificacaoController::class, 'cancelar']);

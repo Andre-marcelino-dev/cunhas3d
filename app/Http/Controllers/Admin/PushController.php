@@ -19,7 +19,7 @@ class PushController extends Controller
             'devices' => PushSubscription::count(),
             'customers' => PushSubscription::whereNotNull('user_id')->distinct()->count('user_id'),
             'products' => Product::active()->orderBy('name')->get(['id', 'name', 'slug']),
-            'history' => PushMessage::latest()->take(20)->get(),
+            'history' => PushMessage::whereNull('user_id')->latest()->take(20)->get(), // avisos de pedido ficam fora
             'subscriptions' => PushSubscription::with('user:id,name')->latest('updated_at')->take(15)->get(),
         ]);
     }
@@ -39,18 +39,20 @@ class PushController extends Controller
         $product = isset($data['product_id']) ? Product::find($data['product_id']) : null;
         $url = $product ? '/produto/'.$product->slug : '/home';
 
+        // Guarda primeiro: a novidade aparece na caixa de notificações do app mesmo se o aviso do celular falhar
+        $message = PushMessage::create([
+            'title' => $data['title'], 'body' => $data['body'], 'url' => $url, 'kind' => 'novidade',
+        ]);
+
         [$sent, $failed] = $push->toAll([
+            'id' => $message->id,
             'title' => $data['title'],
             'body' => $data['body'],
             'url' => $url,
             'image' => $product?->image_url,
-            'tag' => 'novidade-'.now()->timestamp,
+            'tag' => 'novidade-'.$message->id,
         ]);
-
-        PushMessage::create([
-            'title' => $data['title'], 'body' => $data['body'], 'url' => $url,
-            'kind' => 'novidade', 'sent' => $sent, 'failed' => $failed,
-        ]);
+        $message->update(['sent' => $sent, 'failed' => $failed]);
 
         return redirect()->route('admin.push.index')->with('success', $sent
             ? "Notificação enviada para {$sent} ".($sent === 1 ? 'aparelho' : 'aparelhos').'!'

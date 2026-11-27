@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\PushMessage;
 use App\Models\PushSubscription;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -91,12 +92,11 @@ class PushService
         }
 
         $userId = $order->user_id;
-        $this->later("pedido {$order->code}", fn () => $this->toUser($userId, [
-            'title' => $title,
-            'body' => $body,
-            'url' => '/pedido/'.$order->code,
-            'tag' => 'pedido-'.$order->code, // um aviso novo do mesmo pedido substitui o anterior
-        ]));
+        $this->recordAndSend(
+            ['user_id' => $userId, 'title' => $title, 'body' => $body, 'url' => '/pedido/'.$order->code, 'kind' => 'pedido'],
+            'pedido-'.$order->code, // um aviso novo do mesmo pedido substitui o anterior no celular
+            fn (array $payload) => $this->toUser($userId, $payload),
+        );
     }
 
     /** Aviso automático de produto novo (só na primeira vez que ele fica ativo) */
@@ -108,20 +108,37 @@ class PushService
 
         $product->forceFill(['push_announced_at' => now()])->saveQuietly();
 
-        $this->later("produto {$product->id}", function () use ($product) {
-            $payload = [
+        $this->recordAndSend(
+            [
                 'title' => 'Novidade na loja ✨',
-                'body' => $product->name.($product->short_description ? ' · '.$product->short_description : ''),
+                'body' => mb_strimwidth($product->name.($product->short_description ? ' · '.$product->short_description : ''), 0, 240, '…'),
                 'url' => '/produto/'.$product->slug,
-                'image' => $product->image_url,
-                'tag' => 'produto-'.$product->id,
-            ];
-            [$sent, $failed] = $this->toAll($payload);
+                'kind' => 'produto',
+            ],
+            'produto-'.$product->id,
+            fn (array $payload) => $this->toAll($payload + ['image' => $product->image_url]),
+        );
+    }
 
-            \App\Models\PushMessage::create([
-                'title' => $payload['title'], 'body' => mb_strimwidth($payload['body'], 0, 240, '…'),
-                'url' => $payload['url'], 'kind' => 'produto', 'sent' => $sent, 'failed' => $failed,
-            ]);
+    /**
+     * Guarda a notificação na caixa do app (aparece lá mesmo que o aviso do celular não chegue)
+     * e depois manda o aviso para os celulares, anotando quantos receberam.
+     */
+    private function recordAndSend(array $message, string $tag, callable $send): void
+    {
+        DB::afterCommit(function () use ($message, $tag, $send) {
+            $record = PushMessage::create($message);
+
+            $this->later("{$message['kind']} {$record->id}", function () use ($record, $tag, $send) {
+                [$sent, $failed] = $send([
+                    'id' => $record->id,
+                    'title' => $record->title,
+                    'body' => $record->body,
+                    'url' => $record->url,
+                    'tag' => $tag,
+                ]);
+                $record->update(['sent' => $sent, 'failed' => $failed]);
+            });
         });
     }
 

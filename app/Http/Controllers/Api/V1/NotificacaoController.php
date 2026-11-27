@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\PushMessage;
 use App\Models\PushSubscription;
 use App\Services\PushService;
 use Illuminate\Http\Request;
@@ -43,6 +44,30 @@ class NotificacaoController extends Controller
         }
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Caixa de notificações do app: novidades e produtos novos (para todos)
+     * e, com login, os avisos dos pedidos do cliente. As 30 mais recentes.
+     */
+    public function lista(Request $request)
+    {
+        $user = Auth::guard('sanctum')->user();
+
+        $itens = PushMessage::visibleTo($user?->id)
+            ->latest('id')
+            ->take(30)
+            ->get(['id', 'title', 'body', 'url', 'kind', 'created_at'])
+            ->map(fn (PushMessage $m) => [
+                'id' => $m->id,
+                'titulo' => $m->title,
+                'mensagem' => $m->body,
+                'link' => $m->url ?: '/home',
+                'tipo' => $m->kind,
+                'criada_em' => $m->created_at->toIso8601String(),
+            ]);
+
+        return response()->json(['success' => true, 'data' => $itens]);
     }
 
     public function inscrever(Request $request)
