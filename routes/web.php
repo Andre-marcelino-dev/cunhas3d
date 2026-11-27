@@ -92,6 +92,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::delete('mensagens/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
     Route::get('notificacoes', [Admin\PushController::class, 'index'])->name('push.index');
     Route::post('notificacoes', [Admin\PushController::class, 'store'])->middleware('throttle:10,1')->name('push.store');
+    Route::delete('notificacoes/{message}', [Admin\PushController::class, 'destroy'])->name('push.destroy');
     Route::get('clientes', [Admin\CustomerController::class, 'index'])->name('customers.index');
     Route::get('perfil', [Admin\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('perfil', [Admin\ProfileController::class, 'update'])->name('profile.update');

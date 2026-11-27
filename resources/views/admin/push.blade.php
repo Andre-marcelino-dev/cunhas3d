@@ -110,7 +110,14 @@
             <ul class="mt-4 space-y-3 text-sm">
                 @forelse($history as $h)
                     <li class="rounded-xl bg-white/[0.03] p-3">
-                        <p class="font-semibold text-white">{{ $h->title }}</p>
+                        <div class="flex items-start justify-between gap-3">
+                            <p class="font-semibold text-white">{{ $h->title }}</p>
+                            <form method="POST" action="{{ route('admin.push.destroy', $h) }}"
+                                  onsubmit="return confirm('Apagar esta notificação? Ela some da caixa de notificações do app de todos os clientes.')">
+                                @csrf @method('DELETE')
+                                <button class="shrink-0 rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/10">Apagar</button>
+                            </form>
+                        </div>
                         <p class="line-clamp-2 text-zinc-400">{{ $h->body }}</p>
                         <p class="mt-1 text-xs text-zinc-500">{{ $h->created_at->format('d/m H:i') }} · {{ $h->kind === 'produto' ? 'automático (produto novo)' : 'novidade' }} · {{ $h->sent }} {{ $h->sent === 1 ? 'entregue' : 'entregues' }}@if($h->failed) · {{ $h->failed }} falharam @endif</p>
                     </li>

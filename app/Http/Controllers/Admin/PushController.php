@@ -24,6 +24,16 @@ class PushController extends Controller
         ]);
     }
 
+    /** Apaga uma novidade: some da caixa de notificações do app de todos os clientes */
+    public function destroy(PushMessage $message)
+    {
+        abort_if($message->user_id !== null, 404); // avisos de pedido não aparecem aqui
+
+        $message->delete();
+
+        return redirect()->route('admin.push.index')->with('success', 'Notificação apagada. Ela não aparece mais no app.');
+    }
+
     public function store(Request $request, PushService $push)
     {
         $data = $request->validate([
