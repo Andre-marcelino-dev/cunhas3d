@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('notificacoes', [NotificacaoController::class, 'cancelar']);
     });
     Route::post('notificacoes/teste', [NotificacaoController::class, 'testar'])->middleware('throttle:5,1');
+    Route::post('notificacoes/recibo', [NotificacaoController::class, 'recibo'])->middleware('throttle:30,1');
 
     Route::middleware('throttle:10,1')->group(function () {
         Route::post('auth/login', [AuthController::class, 'login']);

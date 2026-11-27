@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\PushSubscription;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
@@ -26,6 +27,13 @@ use function Illuminate\Support\defer;
  */
 class PushService
 {
+    /**
+     * Formato de criptografia atual (RFC 8291), o que o Chrome/Firefox/Safari usam hoje.
+     * O padrão da biblioteca é o antigo "aesgcm": o Firebase aceita ("entregue"),
+     * mas o celular não consegue abrir a mensagem e a descarta sem mostrar nada.
+     */
+    public const ENCODING = 'aes128gcm';
+
     /** Textos dos avisos de pedido, por status */
     private const STATUS = [
         Order::STATUS_PAID => ['Pagamento aprovado ✅', 'Recebemos o pagamento do pedido :code. Já vamos começar!'],
@@ -43,6 +51,20 @@ class PushService
     public function toAll(array $payload): array
     {
         return $this->send(PushSubscription::query(), $payload);
+    }
+
+    /** "Recibo" mandado pelo celular (sw.js): chegou, foi mostrada ou deu erro. Fica 7 dias no cache. */
+    public static function saveReceipt(PushSubscription $subscription, string $step, ?string $detail): void
+    {
+        $key = 'push-recibo:'.$subscription->id;
+        $receipt = Cache::get($key, []);
+        $receipt[$step] = ['em' => now()->format('d/m H:i:s'), 'detalhe' => $detail];
+        Cache::put($key, $receipt, now()->addDays(7));
+    }
+
+    public static function receipt(PushSubscription $subscription): array
+    {
+        return Cache::get('push-recibo:'.$subscription->id, []);
     }
 
     public function toSubscription(PushSubscription $subscription, array $payload): array
@@ -129,10 +151,7 @@ class PushService
                 $webPush->queueNotification(Subscription::create([
                     'endpoint' => $sub->endpoint,
                     'keys' => ['p256dh' => $sub->public_key, 'auth' => $sub->auth_token],
-                    // Formato de criptografia atual (RFC 8291), o que o Chrome/Firefox/Safari usam hoje.
-                    // O padrão da biblioteca é o antigo "aesgcm": o Firebase aceita ("entregue"),
-                    // mas o celular não consegue abrir a mensagem e a descarta sem mostrar nada.
-                    'contentEncoding' => 'aes128gcm',
+                    'contentEncoding' => self::ENCODING,
                 ]), $json);
             }
 

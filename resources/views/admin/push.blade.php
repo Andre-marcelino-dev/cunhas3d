@@ -89,6 +89,15 @@
                                 {{ $s->user?->name ?? 'Sem login' }} · ativou {{ $s->created_at->format('d/m H:i') }}
                                 · último envio {{ $s->last_sent_at?->format('d/m H:i') ?? 'nenhum' }}
                             </p>
+                            {{-- Recibo mandado pelo próprio celular: mostra onde a notificação parou --}}
+                            @php $r = \App\Services\PushService::receipt($s); @endphp
+                            <p class="text-xs">
+                                <span class="{{ isset($r['recebida']) ? 'text-emerald-300' : 'text-zinc-600' }}">celular recebeu: {{ $r['recebida']['em'] ?? 'ainda não' }}</span>
+                                · <span class="{{ isset($r['mostrada']) ? 'text-emerald-300' : 'text-zinc-600' }}">mostrou: {{ $r['mostrada']['em'] ?? 'ainda não' }}</span>
+                                @isset($r['erro'])
+                                    <br><span class="text-rose-300">erro {{ $r['erro']['em'] }}: {{ $r['erro']['detalhe'] }}</span>
+                                @endisset
+                            </p>
                         </li>
                     @endforeach
                 </ul>

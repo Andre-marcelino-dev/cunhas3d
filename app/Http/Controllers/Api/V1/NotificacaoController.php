@@ -20,7 +20,29 @@ class NotificacaoController extends Controller
     {
         $chave = config('services.webpush.public_key');
 
-        return response()->json(['success' => (bool) $chave, 'data' => ['chave' => $chave]], $chave ? 200 : 503);
+        // "formato" mostra qual versão do código o servidor está rodando (útil para conferir uma atualização)
+        return response()->json(['success' => (bool) $chave, 'data' => ['chave' => $chave, 'formato' => PushService::ENCODING]], $chave ? 200 : 503);
+    }
+
+    /**
+     * Recibo enviado pelo próprio celular (sw.js) quando uma notificação chega:
+     * "recebida" (o Chrome entregou ao app), "mostrada" (apareceu na tela) ou "erro".
+     * Aparece no painel admin, ao lado do aparelho, para saber onde uma notificação some.
+     */
+    public function recibo(Request $request)
+    {
+        $dados = $request->validate([
+            'endpoint' => 'required|string|max:1000',
+            'etapa' => 'required|in:recebida,mostrada,erro',
+            'detalhe' => 'nullable|string|max:300',
+        ]);
+
+        $inscricao = PushSubscription::where('endpoint_hash', PushSubscription::hashOf($dados['endpoint']))->first();
+        if ($inscricao) {
+            PushService::saveReceipt($inscricao, $dados['etapa'], $dados['detalhe'] ?? null);
+        }
+
+        return response()->json(['success' => true]);
     }
 
     public function inscrever(Request $request)
