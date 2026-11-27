@@ -129,6 +129,10 @@ class PushService
                 $webPush->queueNotification(Subscription::create([
                     'endpoint' => $sub->endpoint,
                     'keys' => ['p256dh' => $sub->public_key, 'auth' => $sub->auth_token],
+                    // Formato de criptografia atual (RFC 8291), o que o Chrome/Firefox/Safari usam hoje.
+                    // O padrão da biblioteca é o antigo "aesgcm": o Firebase aceita ("entregue"),
+                    // mas o celular não consegue abrir a mensagem e a descarta sem mostrar nada.
+                    'contentEncoding' => 'aes128gcm',
                 ]), $json);
             }
 
