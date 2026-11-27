@@ -113,7 +113,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <p class="font-semibold text-white">{{ $h->title }}</p>
                             <form method="POST" action="{{ route('admin.push.destroy', $h) }}"
-                                  onsubmit="return confirm('Apagar esta notificação? Ela some da caixa de notificações do app de todos os clientes.')">
+                                  onsubmit="if (this.dataset.enviando) return false; if (!confirm('Apagar esta notificação? Ela some da caixa de notificações do app de todos os clientes.')) return false; this.dataset.enviando = 1; return true;">
                                 @csrf @method('DELETE')
                                 <button class="shrink-0 rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/10">Apagar</button>
                             </form>
