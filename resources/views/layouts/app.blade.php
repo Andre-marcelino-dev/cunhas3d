@@ -99,6 +99,15 @@
             <div class="mt-6 flex gap-2 text-xs text-zinc-500">
                 <span class="badge border-white/10">Pix</span><span class="badge border-white/10">Cartão em até 12x</span><span class="badge border-white/10">Boleto</span><span class="badge border-white/10">Mercado Pago</span>
             </div>
+            <a href="https://www.instagram.com/cunhas_3d/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da Cunhas 3D"
+               class="mt-6 inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-white">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="5"/>
+                    <circle cx="12" cy="12" r="4"/>
+                    <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/>
+                </svg>
+                {{ '@' }}cunhas_3d
+            </a>
         </div>
         <div>
             <p class="label">Loja</p>
