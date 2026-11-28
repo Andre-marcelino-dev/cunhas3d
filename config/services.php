@@ -11,6 +11,11 @@ return [
     ],
 
     // Notificações no app (Web Push). Chaves geradas uma vez com: php artisan push:chaves
+    // Notificações do app Android instalado (APK). Arquivo secreto da conta de serviço do Firebase, fora do Git.
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS', storage_path('app/firebase-credenciais.json')),
+    ],
+
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),

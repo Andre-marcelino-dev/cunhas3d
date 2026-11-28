@@ -68,6 +68,7 @@
                         @php
                             $ua = (string) $s->user_agent;
                             $device = match (true) {
+                                $s->tipo === 'fcm' => '📱 App Android',
                                 str_contains($ua, 'Android') => '📱 Android',
                                 (bool) preg_match('/iPhone|iPad/', $ua) => '📱 iPhone',
                                 str_contains($ua, 'Windows') => '💻 Windows',
@@ -75,6 +76,7 @@
                                 default => '❔ Outro',
                             };
                             $browser = match (true) {
+                                $s->tipo === 'fcm' => 'instalado',
                                 str_contains($ua, 'Edg/') => 'Edge',
                                 str_contains($ua, 'SamsungBrowser') => 'Samsung',
                                 str_contains($ua, 'Firefox') => 'Firefox',
@@ -91,7 +93,7 @@
                             </p>
                             {{-- Recibo mandado pelo próprio celular: mostra onde a notificação parou --}}
                             @php $r = \App\Services\PushService::receipt($s); @endphp
-                            <p class="text-xs">
+                            <p class="text-xs" @if($s->tipo === 'fcm') hidden @endif>
                                 <span class="{{ isset($r['recebida']) ? 'text-emerald-300' : 'text-zinc-600' }}">celular recebeu: {{ $r['recebida']['em'] ?? 'ainda não' }}</span>
                                 · <span class="{{ isset($r['mostrada']) ? 'text-emerald-300' : 'text-zinc-600' }}">mostrou: {{ $r['mostrada']['em'] ?? 'ainda não' }}</span>
                                 @isset($r['erro'])

@@ -43,7 +43,15 @@ class PushService
         Order::STATUS_DELIVERED => ['Pedido entregue 🎉', 'O pedido :code foi entregue. Esperamos que goste!'],
     ];
 
+    public function __construct(private FcmService $fcm) {}
+
+    /** Algum dos dois jeitos de enviar está configurado (navegador ou app Android) */
     public function configured(): bool
+    {
+        return $this->webConfigured() || $this->fcm->configured();
+    }
+
+    private function webConfigured(): bool
     {
         return filled(config('services.webpush.public_key')) && filled(config('services.webpush.private_key'));
     }
@@ -142,9 +150,54 @@ class PushService
         });
     }
 
+    /** Manda para os aparelhos do filtro: navegadores pelo Web Push e apps Android pelo Firebase */
     private function send(Builder $query, array $payload): array
     {
-        if (! $this->configured()) {
+        [$webSent, $webFailed] = $this->sendWeb($query->clone()->where('tipo', 'web'), $payload);
+        [$fcmSent, $fcmFailed] = $this->sendFcm($query->clone()->where('tipo', 'fcm'), $payload);
+
+        return [$webSent + $fcmSent, $webFailed + $fcmFailed];
+    }
+
+    /** App Android instalado (APK): Firebase Cloud Messaging */
+    private function sendFcm(Builder $query, array $payload): array
+    {
+        if (! $this->fcm->configured()) {
+            return [0, 0];
+        }
+
+        $sent = 0;
+        $failed = 0;
+
+        $query->select(['id', 'endpoint'])->chunkById(200, function ($subs) use ($payload, &$sent, &$failed) {
+            $ids = $subs->pluck('id', 'endpoint')->all();
+            $ok = [];
+            $expired = [];
+
+            foreach ($this->fcm->sendMany(array_keys($ids), $payload) as $token => $status) {
+                if ($status === 'ok') {
+                    $sent++;
+                    $ok[] = $ids[$token];
+                } else {
+                    $failed++;
+                    // App desinstalado: apaga para não tentar de novo
+                    if ($status === 'invalido') {
+                        $expired[] = $ids[$token];
+                    }
+                }
+            }
+
+            PushSubscription::whereIn('id', $ok)->update(['last_sent_at' => now()]);
+            PushSubscription::whereIn('id', $expired)->delete();
+        });
+
+        return [$sent, $failed];
+    }
+
+    /** Navegador / app pelo link: Web Push */
+    private function sendWeb(Builder $query, array $payload): array
+    {
+        if (! $this->webConfigured()) {
             return [0, 0];
         }
 

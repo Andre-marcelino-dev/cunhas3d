@@ -163,3 +163,11 @@ O site envia e-mails (código de senha etc.) por uma conta de e-mail **da Locawe
 3. **`.env`:** acrescente `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (gere com `php artisan push:chaves`). Não troque essas chaves depois: quem já ativou as notificações deixaria de receber.
 4. **Cache:** apague os arquivos de `storage/framework/views/` e, se existir, `bootstrap/cache/config.php`.
 5. **Conferir:** o admin deve mostrar o menu **Notificações** sem o aviso amarelo de "não configuradas".
+
+### Atualização de 28/11/2026: notificações do app Android instalado (Firebase)
+
+1. **Banco:** rode `atualizacao-2026-11-28-notificacoes-android.sql` no phpMyAdmin (acrescenta o tipo do aparelho).
+2. **Arquivos:** envie por cima `cunhas3d-app/app`, `config`, `database` e `resources/views`. Sem bibliotecas novas no `vendor`.
+3. **Chave do Firebase:** envie o arquivo secreto da conta de serviço para `cunhas3d-app/storage/app/firebase-credenciais.json` (fica fora do Git e fora do `public_html`). Sem ele o site continua mandando só para o navegador.
+4. **Cache:** apague os arquivos de `storage/framework/views/` e, se existir, `bootstrap/cache/config.php`.
+5. **Conferir:** no app Android instalado, Configurações → Notificações → Ativar → "Pelo servidor". No admin, o aparelho aparece como "📱 App Android instalado".

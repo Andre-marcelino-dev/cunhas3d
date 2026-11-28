@@ -72,6 +72,25 @@ class NotificacaoController extends Controller
 
     public function inscrever(Request $request)
     {
+        // App Android instalado (APK): manda o token do Firebase em vez do endpoint do navegador
+        if ($request->input('tipo') === 'fcm') {
+            $dados = $request->validate(['token' => 'required|string|max:1000']);
+
+            PushSubscription::updateOrCreate(
+                ['endpoint_hash' => PushSubscription::hashOf($dados['token'])],
+                [
+                    'tipo' => 'fcm',
+                    'endpoint' => $dados['token'],
+                    'public_key' => null,
+                    'auth_token' => null,
+                    'user_id' => Auth::guard('sanctum')->user()?->id,
+                    'user_agent' => 'App Android',
+                ],
+            );
+
+            return response()->json(['success' => true, 'message' => 'Notificações ativadas!'], 201);
+        }
+
         $dados = $request->validate([
             'endpoint' => ['required', 'string', 'max:1000', 'url:https'],
             'keys.p256dh' => 'required|string|max:255',
