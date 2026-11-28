@@ -29,8 +29,8 @@ E-commerce completo em **Laravel 12 + MySQL + Docker**, com painel do administra
 
 | Perfil | Onde entrar | Tabela | E-mail | Senha |
 |---|---|---|---|---|
-| Administrador | http://localhost:8000/admin/entrar | `admins` | `admin@cunhas3d.com.br` | `admin123` |
-| Cliente | http://localhost:8000/entrar | `users` | `cliente@teste.com` | `cliente123` |
+| Administrador | http://localhost:8000/admin/entrar |
+| Cliente | http://localhost:8000/entrar | `users` |
 
 > Administradores e clientes ficam em tabelas e logins separados: um cliente nunca acessa o painel, e o admin não entra pela loja.
 
