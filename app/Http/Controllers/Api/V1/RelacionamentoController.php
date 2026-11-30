@@ -51,7 +51,8 @@ class RelacionamentoController extends Controller
         $dados = $request->validate([
             'assunto' => 'required|string|max:120',
             'mensagem' => 'required|string|min:10|max:2000',
-        ], [], ['assunto' => 'assunto', 'mensagem' => 'mensagem']);
+            'telefone' => 'nullable|string|max:20',
+        ], [], ['assunto' => 'assunto', 'mensagem' => 'mensagem', 'telefone' => 'telefone']);
 
         $user = $request->user();
 
@@ -59,10 +60,11 @@ class RelacionamentoController extends Controller
             'user_id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'phone' => ($dados['telefone'] ?? null) ?: $user->phone,
             'subject' => $dados['assunto'],
             'message' => $dados['mensagem'],
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Mensagem enviada! Responderemos no seu e-mail.'], 201);
+        return response()->json(['success' => true, 'message' => 'Mensagem enviada! Responderemos pelo WhatsApp ou e-mail.'], 201);
     }
 }

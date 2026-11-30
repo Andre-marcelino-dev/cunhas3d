@@ -93,6 +93,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::post('pedidos/{order}/sincronizar', [Admin\OrderController::class, 'sync'])->name('orders.sync');
     Route::get('mensagens', [Admin\MessageController::class, 'index'])->name('messages.index');
     Route::get('mensagens/{message}', [Admin\MessageController::class, 'show'])->name('messages.show');
+    Route::post('mensagens/{message}/responder', [Admin\MessageController::class, 'reply'])->name('messages.reply');
     Route::post('mensagens/{message}/nao-lida', [Admin\MessageController::class, 'unread'])->name('messages.unread');
     Route::delete('mensagens/{message}', [Admin\MessageController::class, 'destroy'])->name('messages.destroy');
     Route::get('notificacoes', [Admin\PushController::class, 'index'])->name('push.index');

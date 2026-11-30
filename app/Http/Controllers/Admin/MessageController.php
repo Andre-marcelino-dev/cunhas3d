@@ -10,7 +10,7 @@ class MessageController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ContactMessage::with('product')->latest();
+        $query = ContactMessage::with('product')->withCount('replies')->latest();
 
         if ($request->query('filtro') === 'nao-lidas') {
             $query->unread();
@@ -31,7 +31,31 @@ class MessageController extends Controller
             $message->update(['read_at' => now()]);
         }
 
-        return view('admin.messages.show', ['message' => $message->load('product', 'user')]);
+        return view('admin.messages.show', ['message' => $message->load('product', 'user', 'replies')]);
+    }
+
+    /** Salva a resposta no histórico e abre o WhatsApp da loja com o texto pronto para enviar */
+    public function reply(Request $request, ContactMessage $message)
+    {
+        $dados = $request->validate(['body' => 'required|string|max:3000'], [], ['body' => 'resposta']);
+
+        $numero = $message->whatsappNumber();
+        if (! $numero) {
+            return back()->with('error', 'Esta mensagem não tem celular/WhatsApp para responder.');
+        }
+
+        $message->replies()->create(['body' => $dados['body'], 'channel' => 'whatsapp']);
+
+        $texto = "Olá, {$this->primeiroNome($message->name)}! Aqui é da Cunhas 3D, sobre sua mensagem \"{$message->subject}\":
+
+{$dados['body']}";
+
+        return redirect()->away('https://wa.me/'.$numero.'?text='.rawurlencode($texto));
+    }
+
+    private function primeiroNome(string $nome): string
+    {
+        return explode(' ', trim($nome))[0] ?: $nome;
     }
 
     public function unread(ContactMessage $message)
