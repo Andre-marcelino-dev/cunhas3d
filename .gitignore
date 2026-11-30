@@ -18,6 +18,7 @@ npm-debug.log
 # Pacotes gerados para publicar o site
 /deploy/*.zip
 /deploy/ENVIAR/
+/deploy/ENVIAR-*/
 
 # Chave secreta do Firebase (notificações do app Android)
 /storage/app/firebase-credenciais.json

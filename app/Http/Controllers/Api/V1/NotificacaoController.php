@@ -9,6 +9,7 @@ use App\Services\PushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Inscrição do celular/navegador para receber notificações do app (Web Push).
@@ -83,7 +84,7 @@ class NotificacaoController extends Controller
                     'endpoint' => $dados['token'],
                     'public_key' => null,
                     'auth_token' => null,
-                    'user_id' => Auth::guard('sanctum')->user()?->id,
+                    ...$this->dono(),
                     'user_agent' => 'App Android',
                 ],
             );
@@ -97,16 +98,13 @@ class NotificacaoController extends Controller
             'keys.auth' => 'required|string|max:255',
         ]);
 
-        // Login é opcional: se o app mandar o token, liga o aparelho à conta do cliente
-        $user = Auth::guard('sanctum')->user();
-
         PushSubscription::updateOrCreate(
             ['endpoint_hash' => PushSubscription::hashOf($dados['endpoint'])],
             [
                 'endpoint' => $dados['endpoint'],
                 'public_key' => $dados['keys']['p256dh'],
                 'auth_token' => $dados['keys']['auth'],
-                'user_id' => $user?->id,
+                ...$this->dono(),
                 'user_agent' => Str::limit((string) $request->userAgent(), 250, ''),
             ],
         );
@@ -140,6 +138,21 @@ class NotificacaoController extends Controller
         return $enviadas
             ? response()->json(['success' => true, 'message' => 'O servidor enviou. Deve aparecer em alguns segundos.'])
             : response()->json(['success' => false, 'message' => 'O serviço de notificações recusou este aparelho. Desative e ative de novo.'], 422);
+    }
+
+    /**
+     * Login é opcional: se o app mandar o token, liga o aparelho à conta do cliente
+     * e ao login usado (ao sair da conta, o aparelho para de receber os avisos dos pedidos).
+     */
+    private function dono(): array
+    {
+        $user = Auth::guard('sanctum')->user();
+        $token = $user?->currentAccessToken();
+
+        return [
+            'user_id' => $user?->id,
+            'access_token_id' => $token instanceof PersonalAccessToken ? $token->getKey() : null,
+        ];
     }
 
     public function cancelar(Request $request)

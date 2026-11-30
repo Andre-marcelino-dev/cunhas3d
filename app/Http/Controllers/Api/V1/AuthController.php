@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\PushSubscription;
+use App\Services\LoginLimiter;
 use App\Services\PasswordResetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -25,11 +27,18 @@ class AuthController extends Controller
             'dispositivo' => 'nullable|string|max:60',
         ], [], ['senha' => 'senha']);
 
+        $limite = LoginLimiter::para('cliente');
+        $limite->verificar($dados['email']);
+
         $user = User::where('email', $dados['email'])->first();
 
         if (! $user || ! Hash::check($dados['senha'], $user->password)) {
+            $limite->falhou($dados['email']);
+
             throw ValidationException::withMessages(['email' => 'E-mail ou senha incorretos.']);
         }
+
+        $limite->acertou($dados['email']);
 
         return $this->comToken($user, $dados['dispositivo'] ?? 'app', 'Bem-vindo(a) de volta!');
     }
@@ -59,7 +68,15 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()?->delete();
+        $token = $request->user()->currentAccessToken();
+
+        // O aparelho deixa de receber os avisos de pedido desta conta (continua recebendo as novidades)
+        if ($token?->getKey()) {
+            PushSubscription::where('access_token_id', $token->getKey())
+                ->update(['user_id' => null, 'access_token_id' => null]);
+        }
+
+        $token?->delete();
 
         return response()->json(['success' => true, 'message' => 'Você saiu da conta.']);
     }

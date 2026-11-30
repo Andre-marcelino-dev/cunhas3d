@@ -83,7 +83,16 @@ class PushService
 
     public function toUser(int $userId, array $payload): array
     {
-        return $this->send(PushSubscription::where('user_id', $userId), $payload);
+        // Só aparelhos com o login ainda ativo (quem saiu da conta, trocou a senha ou teve o login vencido não recebe).
+        // Inscrições antigas, sem o login guardado, continuam recebendo até o app se inscrever de novo.
+        $query = PushSubscription::where('user_id', $userId)->where(fn ($q) => $q
+            ->whereNull('access_token_id')
+            ->orWhereExists(fn ($t) => $t->selectRaw('1')->from('personal_access_tokens')
+                ->whereColumn('personal_access_tokens.id', 'push_subscriptions.access_token_id')
+                ->where(fn ($v) => $v->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->when(config('sanctum.expiration'), fn ($v, $min) => $v->where('created_at', '>', now()->subMinutes($min)))));
+
+        return $this->send($query, $payload);
     }
 
     /** Aviso automático de mudança de status do pedido */

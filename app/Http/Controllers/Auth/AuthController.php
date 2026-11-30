@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\LoginLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
@@ -26,9 +27,16 @@ class AuthController extends Controller
         // O carrinho fica na sessão; guardamos antes de regenerar
         $cart = session('cart', []);
 
+        $limite = LoginLimiter::para('cliente');
+        $limite->verificar($credentials['email']);
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            $limite->falhou($credentials['email']);
+
             throw ValidationException::withMessages(['email' => 'E-mail ou senha incorretos.']);
         }
+
+        $limite->acertou($credentials['email']);
 
         $request->session()->regenerate();
         session(['cart' => $cart]);

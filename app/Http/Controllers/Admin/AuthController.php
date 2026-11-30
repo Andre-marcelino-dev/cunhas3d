@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\LoginLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -25,9 +26,16 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
+        $limite = LoginLimiter::para('admin');
+        $limite->verificar($credentials['email']);
+
         if (! Auth::guard('admin')->attempt($credentials, $request->boolean('remember'))) {
+            $limite->falhou($credentials['email']);
+
             throw ValidationException::withMessages(['email' => 'E-mail ou senha incorretos.']);
         }
+
+        $limite->acertou($credentials['email']);
 
         $request->session()->regenerate();
         Auth::guard('admin')->user()->forceFill(['last_login_at' => now()])->save();
