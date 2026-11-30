@@ -17,7 +17,13 @@
             <tbody class="divide-y divide-white/5">
                 @forelse($customers as $c)
                     <tr class="hover:bg-white/[0.03]">
-                        <td class="px-6 py-4"><p class="text-white">{{ $c->name }}</p><p class="text-xs text-zinc-500">{{ $c->email }}</p></td>
+                        <td class="px-6 py-4">
+                            @if($c->anonymized_at)
+                                <p class="text-zinc-500">Conta excluída pelo cliente</p><p class="text-xs text-zinc-600">em {{ $c->anonymized_at->format('d/m/Y') }}</p>
+                            @else
+                                <p class="text-white">{{ $c->name }}</p><p class="text-xs text-zinc-500">{{ $c->email }}</p>
+                            @endif
+                        </td>
                         <td class="px-6 py-4 text-zinc-400">{{ $c->phone ?? '—' }}</td>
                         <td class="px-6 py-4 text-zinc-400">{{ $c->city ? $c->city.'/'.$c->state : '—' }}</td>
                         <td class="px-6 py-4"><a href="{{ route('admin.orders.index', ['q' => $c->email]) }}" class="text-neon">{{ $c->orders_count }}</a></td>

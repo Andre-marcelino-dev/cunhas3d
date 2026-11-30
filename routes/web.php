@@ -59,6 +59,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/perfil', [AccountController::class, 'profile'])->name('profile');
         Route::put('/perfil', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/senha', [AccountController::class, 'updatePassword'])->name('password.update');
+        Route::delete('/', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('destroy');
     });
 });
 
@@ -71,6 +72,10 @@ Route::post('/webhooks/mercadopago', WebhookController::class)
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/entrar', [Admin\AuthController::class, 'showLogin'])->middleware('guest:admin')->name('login');
     Route::post('/entrar', [Admin\AuthController::class, 'login'])->middleware(['guest:admin', 'throttle:5,1']);
+    // Verificação em duas etapas (código por e-mail)
+    Route::get('/verificar', [Admin\AuthController::class, 'showVerify'])->middleware('guest:admin')->name('verify');
+    Route::post('/verificar', [Admin\AuthController::class, 'verify'])->middleware(['guest:admin', 'throttle:10,1']);
+    Route::post('/verificar/reenviar', [Admin\AuthController::class, 'resend'])->middleware(['guest:admin', 'throttle:3,5'])->name('verify.resend');
     Route::post('/sair', [Admin\AuthController::class, 'logout'])->name('logout');
 });
 

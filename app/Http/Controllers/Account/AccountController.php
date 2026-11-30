@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\ExcluirContaService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -71,5 +73,26 @@ class AccountController extends Controller
         $request->user()->update(['password' => $data['password']]);
 
         return back()->with('success', 'Senha alterada com sucesso!');
+    }
+
+    /** "Excluir minha conta" (LGPD): pede a senha e a confirmação, apaga os dados pessoais e sai */
+    public function destroy(Request $request, ExcluirContaService $conta)
+    {
+        $request->validateWithBag('excluir', [
+            'delete_password' => 'required|current_password',
+            'delete_confirm' => 'accepted',
+        ], [
+            'delete_confirm.accepted' => 'Marque a caixa confirmando que quer excluir a conta.',
+        ], ['delete_password' => 'senha']);
+
+        $conta->excluir($request->user());
+
+        Auth::guard('web')->logout();
+        if (! Auth::guard('admin')->check()) {
+            $request->session()->invalidate();
+        }
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('success', 'Sua conta foi excluída. Sentiremos sua falta!');
     }
 }

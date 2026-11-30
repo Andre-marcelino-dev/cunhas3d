@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\ExcluirContaService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -61,5 +62,19 @@ class ClienteController extends Controller
         $user->tokens()->whereKeyNot($user->currentAccessToken()->id)->delete();
 
         return response()->json(['success' => true, 'message' => 'Senha alterada com sucesso!']);
+    }
+
+    /** "Excluir minha conta" (LGPD): pede a senha, apaga os dados pessoais e desconecta todos os aparelhos */
+    public function excluir(Request $request, ExcluirContaService $conta)
+    {
+        $request->validate(
+            ['senha' => 'required|current_password:sanctum'],
+            ['senha.required' => 'Informe sua senha para excluir a conta.'],
+            ['senha' => 'senha'],
+        );
+
+        $conta->excluir($request->user());
+
+        return response()->json(['success' => true, 'message' => 'Sua conta foi excluída.']);
     }
 }

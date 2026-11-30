@@ -27,6 +27,11 @@ return [
         'url' => rtrim(env('APP_CLIENTE_URL', 'https://app-cunhas3d.expo.app'), '/'),
     ],
 
+    // Login do painel em duas etapas (código por e-mail). Só desligue numa emergência (e-mail fora do ar).
+    'admin' => [
+        'dois_fatores' => (bool) env('ADMIN_DOIS_FATORES', true),
+    ],
+
     'loja' => [
         'frete_fixo' => (float) env('LOJA_FRETE_FIXO', 24.90),
         'frete_gratis_acima' => (float) env('LOJA_FRETE_GRATIS_ACIMA', 299),

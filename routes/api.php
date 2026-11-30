@@ -49,6 +49,7 @@ Route::prefix('v1')->group(function () {
         Route::get('cliente', [ClienteController::class, 'show']);
         Route::put('cliente', [ClienteController::class, 'update']);
         Route::put('cliente/senha', [ClienteController::class, 'senha']);
+        Route::delete('cliente', [ClienteController::class, 'excluir'])->middleware('throttle:5,1');
 
         Route::get('enderecos', [EnderecoController::class, 'index']);
         Route::post('enderecos', [EnderecoController::class, 'store']);

@@ -53,5 +53,36 @@
         </div>
         <button class="btn-ghost mt-6">Alterar senha</button>
     </form>
+
+    {{-- Excluir minha conta (LGPD) --}}
+    <form method="POST" action="{{ route('account.destroy') }}" class="glass border border-rose-500/20 p-6 sm:p-8"
+          x-data="{ aberto: @js($errors->excluir->any()) }">
+        @csrf @method('DELETE')
+        <h2 class="text-xl font-semibold">Excluir minha conta</h2>
+        <p class="mt-2 text-sm text-zinc-400">
+            Apaga seu nome, e-mail, telefone, CPF, endereços e depoimentos, e você sai do site e do app.
+            Pedidos ainda não pagos são cancelados. Os pedidos já pagos ficam guardados só para a nota fiscal e a garantia.
+            <strong class="text-zinc-200">Não dá para desfazer.</strong>
+        </p>
+
+        <button type="button" x-show="!aberto" @click="aberto = true" class="btn-danger mt-6">Quero excluir minha conta</button>
+
+        <div x-cloak x-show="aberto" class="mt-6 space-y-4">
+            <div class="max-w-sm">
+                <label class="label" for="delete_password">Sua senha</label>
+                <input id="delete_password" name="delete_password" type="password" autocomplete="current-password" class="input">
+                @error('delete_password', 'excluir')<p class="error">{{ $message }}</p>@enderror
+            </div>
+            <label class="flex items-start gap-2 text-sm text-zinc-300">
+                <input type="checkbox" name="delete_confirm" value="1" class="mt-0.5 accent-rose-400">
+                Entendo que minha conta e meus dados serão apagados e que isso não pode ser desfeito.
+            </label>
+            @error('delete_confirm', 'excluir')<p class="error">{{ $message }}</p>@enderror
+            <div class="flex flex-wrap gap-3">
+                <button class="btn-danger">Excluir minha conta</button>
+                <button type="button" @click="aberto = false" class="btn-ghost">Cancelar</button>
+            </div>
+        </div>
+    </form>
 </div>
 @endsection
